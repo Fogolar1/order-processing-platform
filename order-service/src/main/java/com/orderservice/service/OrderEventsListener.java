@@ -66,7 +66,7 @@ public class OrderEventsListener {
           ));
     }
 
-    @KafkaListener(topics = "payment_rejected", groupId = "order-service")
+    @KafkaListener(topics = "payment-rejected", groupId = "order-service")
     @Transactional
     public void paymentRejected(Map<String, Object> message) {
         OrderEntity orderEntity = orderRepository.findById(UUID.fromString(String.valueOf(message.get("orderId")))).orElseThrow();
@@ -79,7 +79,9 @@ public class OrderEventsListener {
           orderEntity.getId().toString(),
           Map.of(
             "eventId", UUID.randomUUID().toString(),
-            "orderId", orderEntity.getId().toString()
+            "orderId", orderEntity.getId().toString(),
+            "productId", orderEntity.getProductId(),
+            "quantity", orderEntity.getQuantity()
           ));
     }
 }

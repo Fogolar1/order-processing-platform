@@ -26,7 +26,7 @@ public class InventoryEventsListener {
         String productId = String.valueOf(message.get("productId"));
         int quantity = Integer.parseInt(message.get("quantity").toString());
 
-        Optional<StockEntity> stock = stockRepository.lockById(orderId);
+        Optional<StockEntity> stock = stockRepository.lockById(productId);
 
         if(stock.isPresent() && stock.get().getAvailable() >= quantity) {
             StockEntity stockEntity = stock.get();
@@ -50,5 +50,17 @@ public class InventoryEventsListener {
               "reason", "INSUFFICIENT_STOCK"
             ));
         }
+    }
+
+    @KafkaListener(topics = "inventory-release-requested", groupId = "inventory-service")
+    @Transactional
+    public void inventoryReleaseRequested(Map<String, Object> message) {
+        String productId = String.valueOf(message.get("productId"));
+        int quantity = Integer.parseInt(message.get("quantity").toString());
+
+        stockRepository.lockById(productId).ifPresent(stockEntity -> {
+            stockEntity.setAvailable(stockEntity.getAvailable() + quantity);
+            stockRepository.save(stockEntity);
+        });
     }
 }
